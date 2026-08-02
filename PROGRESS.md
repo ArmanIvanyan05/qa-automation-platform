@@ -2,7 +2,7 @@
 
 ## Current status
 
-- Phases 1–9 completed. Phase 10 is in progress.
+- Phases 1–10 completed. Phase 11 is in progress.
 
 ## Completed work
 
@@ -17,6 +17,8 @@
   execution, retained results, statistics, reports, and Jinja2/local-CSS pages.
 - Added deterministic offline unit and integration tests, including a generated-test subprocess run
   against a loopback mock server under the explicit development override.
+- Added non-root multi-stage Docker packaging, PostgreSQL Compose orchestration, cross-platform
+  bootstrap/check scripts, pre-commit hooks, and a sample OpenAPI document.
 
 ## Important decisions
 
@@ -50,8 +52,18 @@
   revision `20260802_0001` from an empty database.
 - `alembic current`: reported `20260802_0001 (head)`.
 - `alembic check`: reported no new upgrade operations.
+- Initial `docker info`: failed because Docker Desktop was installed but stopped.
+- Started Docker Desktop locally; `docker info --format '{{.ServerVersion}}'`: Docker daemon 29.6.1.
+- `docker compose config --quiet` / `docker compose config --services`: passed; services are `db` and `api`.
+- `docker build -t api-quality-control-platform:verify .`: succeeded.
+- `docker compose up -d --build`: succeeded; PostgreSQL and API containers became healthy.
+- Container `/health` and `/ready`: both returned successful status documents.
+- Container end-to-end registration/login, project creation, OpenAPI import, test generation, safe
+  generated-test execution against `https://example.com`, JSON report, and HTML report: succeeded;
+  the run completed with one passed result.
+- `docker compose down`: stopped and removed the verification containers/network while preserving the volume.
 
 ## Unresolved issues
 
 - GitHub CLI is unavailable, but the provided remote can be accessed through Git.
-- Docker daemon availability has not yet been verified.
+- No unresolved implementation issues at the end of phase 10.
