@@ -74,6 +74,14 @@
 - Final `docker compose config --quiet`: passed.
 - Inspected verification image: runtime user `aqc`, platform `linux/amd64`.
 - Production settings test: the built-in development signing key is rejected in production.
+- Portfolio release verification repeated on Python 3.12.10: application import, Ruff format,
+  Ruff lint, and strict MyPy all passed.
+- Portfolio release coverage run: 26 tests passed with 90.52% coverage.
+- Portfolio release Alembic validation: empty database upgraded to `20260802_0001 (head)`;
+  `alembic check` reported no drift.
+- Portfolio release Docker verification: Docker 29.6.1 image build and Compose configuration passed;
+  PostgreSQL and API containers became healthy, `/health` returned `ok`, and `/ready` returned `ready`.
+- Browser automation remained unavailable, so no fabricated or placeholder screenshots were added.
 
 ## Unresolved issues
 
