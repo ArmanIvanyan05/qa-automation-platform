@@ -82,6 +82,10 @@
 - Portfolio release Docker verification: Docker 29.6.1 image build and Compose configuration passed;
   PostgreSQL and API containers became healthy, `/health` returned `ok`, and `/ready` returned `ready`.
 - Browser automation remained unavailable, so no fabricated or placeholder screenshots were added.
+- Portfolio push CI passed for commit `190855b`; the parallel pull-request CI initially failed
+  because the default shallow checkout omitted older commits required by Gitleaks' PR range.
+- Updated Actions checkout to full history (`fetch-depth: 0`) so Gitleaks can scan pull-request
+  commit ranges without weakening or disabling secret scanning.
 
 ## Unresolved issues
 
