@@ -2,7 +2,7 @@
 
 ## Current status
 
-- Phases 1–10 completed. Phase 11 is in progress.
+- Phases 1–11 completed. Phase 12 final verification is in progress.
 
 ## Completed work
 
@@ -19,6 +19,8 @@
   against a loopback mock server under the explicit development override.
 - Added non-root multi-stage Docker packaging, PostgreSQL Compose orchestration, cross-platform
   bootstrap/check scripts, pre-commit hooks, and a sample OpenAPI document.
+- Added GitHub Actions quality/migration/container/secret checks and complete product,
+  architecture, API, security, testing, ERD, request-flow, and decision documentation.
 
 ## Important decisions
 
