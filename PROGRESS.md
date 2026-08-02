@@ -2,7 +2,7 @@
 
 ## Current status
 
-- Phase 1 completed; phases 2–8 have an initial implementation and remain under test.
+- Phases 1–9 completed. Phase 10 is in progress.
 
 ## Completed work
 
@@ -12,6 +12,11 @@
 - Added packaging, dependency constraints, configuration, layered application structure, domain models,
   authentication, project/OpenAPI APIs, generation, safe-target checks, runs, and reports.
 - Configured the supplied GitHub repository as `origin` and verified it is reachable through Git.
+- Completed application configuration, models/migration, JWT authentication/RBAC, project CRUD,
+  safe OpenAPI import, operation extraction, deterministic generation, controlled subprocess
+  execution, retained results, statistics, reports, and Jinja2/local-CSS pages.
+- Added deterministic offline unit and integration tests, including a generated-test subprocess run
+  against a loopback mock server under the explicit development override.
 
 ## Important decisions
 
@@ -38,6 +43,13 @@
 - `ruff check .`: passed after addressing findings and documented false-positive token literals.
 - `mypy app`: passed with no issues in 22 source files.
 - `python -c "from app.main import app; print(app.title)"`: succeeded.
+- `pytest -q`: 26 tests passed (one upstream Starlette TestClient deprecation warning).
+- `pytest --cov=app --cov-report=term-missing --cov-fail-under=85`: 26 tests passed;
+  latest measured coverage before the dashboard-page addition was 89.07%.
+- `AQC_DATABASE_URL=sqlite:///./migration-check.db alembic upgrade head`: succeeded to
+  revision `20260802_0001` from an empty database.
+- `alembic current`: reported `20260802_0001 (head)`.
+- `alembic check`: reported no new upgrade operations.
 
 ## Unresolved issues
 

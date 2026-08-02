@@ -3,11 +3,14 @@ import uuid
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from sqlalchemy import text
 
-from app.api.routes import auth, projects, quality, specifications
+from app.api.routes import auth, dashboard, projects, quality, specifications
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.logging import configure_logging
@@ -15,6 +18,7 @@ from app.db.session import engine
 
 configure_logging()
 logger = logging.getLogger(__name__)
+templates = Jinja2Templates(directory="app/templates")
 
 
 def create_app() -> FastAPI:
@@ -27,10 +31,12 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
+    app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
     @app.middleware("http")
     async def request_id(request: Request, call_next: Callable[[Request], Awaitable[object]]):  # type: ignore[no-untyped-def]
         request_id = request.headers.get("x-request-id", str(uuid.uuid4()))[:100]
+        request.state.request_id = request_id
         try:
             response = await call_next(request)
         except Exception:
@@ -56,9 +62,23 @@ def create_app() -> FastAPI:
             status_code=exc.status_code,
         )
 
-    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
-    def root() -> str:
-        return """<!doctype html><html><head><meta charset='utf-8'><title>API Quality Control Platform</title><style>body{font-family:system-ui;max-width:800px;margin:4rem auto;padding:1rem;color:#172033}a{margin-right:1rem}</style></head><body><h1>API Quality Control Platform</h1><p>OpenAPI-driven contract testing with safe execution and retained quality reports.</p><nav><a href='/docs'>API docs</a><a href='/health'>Health</a><a href='/ready'>Readiness</a><a href='/dashboard'>Dashboard</a></nav></body></html>"""
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return JSONResponse(
+            {
+                "error": {
+                    "code": "validation_error",
+                    "message": "Request validation failed",
+                    "request_id": request.state.request_id,
+                    "details": exc.errors(),
+                }
+            },
+            status_code=422,
+        )
+
+    @app.get("/", include_in_schema=False)
+    def root(request: Request):  # type: ignore[no-untyped-def]
+        return templates.TemplateResponse(request, "root.html")
 
     @app.get("/health", tags=["operations"])
     def health() -> dict[str, str]:
@@ -73,12 +93,13 @@ def create_app() -> FastAPI:
             raise AppError("not_ready", "Database is unavailable", 503) from exc
         return {"status": "ready"}
 
-    @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
-    def dashboard() -> str:
-        return "<!doctype html><html><body><h1>Quality dashboard</h1><p>Authenticate through the REST API to manage projects and inspect reports.</p><a href='/docs'>Open API documentation</a></body></html>"
+    @app.get("/dashboard", include_in_schema=False)
+    def dashboard_page(request: Request):  # type: ignore[no-untyped-def]
+        return templates.TemplateResponse(request, "dashboard.html")
 
     prefix = "/api/v1"
     app.include_router(auth.router, prefix=prefix)
+    app.include_router(dashboard.router, prefix=prefix)
     app.include_router(projects.router, prefix=prefix)
     app.include_router(specifications.router, prefix=prefix)
     app.include_router(quality.router, prefix=prefix)

@@ -62,6 +62,17 @@ def extract_operations(document: dict[str, Any]) -> list[dict[str, Any]]:
                 operation.get("operationId")
                 or f"{method}_{path.strip('/').replace('/', '_').replace('{', '').replace('}', '') or 'root'}"
             )
+            responses = operation.get("responses", {})
+            success_codes = sorted(
+                int(code) for code in responses if str(code).isdigit() and 200 <= int(code) < 300
+            )
+            required_fields: list[str] = []
+            for code in (str(item) for item in success_codes):
+                response = responses.get(code, {})
+                schema = response.get("content", {}).get("application/json", {}).get("schema", {})
+                if isinstance(schema, dict) and isinstance(schema.get("required"), list):
+                    required_fields = [str(item) for item in schema["required"]]
+                    break
             operations.append(
                 {
                     "operation_id": str(operation_id)[:255],
@@ -70,6 +81,8 @@ def extract_operations(document: dict[str, Any]) -> list[dict[str, Any]]:
                     "summary": operation.get("summary"),
                     "tags": operation.get("tags", []),
                     "requires_authentication": bool(operation.get("security", security)),
+                    "success_status_codes": success_codes,
+                    "required_response_fields": required_fields,
                 }
             )
     return operations

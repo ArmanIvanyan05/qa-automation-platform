@@ -14,10 +14,12 @@ def generate_test_source(
     method: str,
     path: str,
     success_codes: list[int] | None = None,
+    required_fields: list[str] | None = None,
     response_time_ms: int = 3000,
 ) -> str:
     name = safe_test_name(operation_id)
     codes = sorted(set(success_codes or list(range(200, 300))))
+    fields = sorted(set(required_fields or []))
     manual = method.upper() not in SAFE_METHODS or "{" in path
     marker = (
         '\n    pytest.skip("Manual review required: unsafe method or unresolved path parameters")'
@@ -41,7 +43,9 @@ def {name}() -> None:{marker}
     assert duration_ms < {response_time_ms}
     content_type = response.headers.get("content-type", "").lower()
     if "json" in content_type:
-        response.json()
+        payload = response.json()
+        if isinstance(payload, dict):
+            assert all(field in payload for field in {fields!r})
 '''
 
 

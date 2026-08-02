@@ -104,6 +104,8 @@ class ApiOperation(Base):
     summary: Mapped[str | None] = mapped_column(String(500))
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
     requires_authentication: Mapped[bool] = mapped_column(Boolean, default=False)
+    success_status_codes: Mapped[list[int]] = mapped_column(JSON, default=list)
+    required_response_fields: Mapped[list[str]] = mapped_column(JSON, default=list)
     __table_args__ = (
         UniqueConstraint(
             "specification_id", "method", "path", name="uq_operation_spec_method_path"
