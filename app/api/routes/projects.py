@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query, Response
 from sqlalchemy import func, select
 
-from app.api.dependencies import CurrentUser, Db, EditableProject
+from app.api.dependencies import Config, CurrentUser, Db, EditableProject
 from app.core.exceptions import AppError
 from app.models.entities import Project, Role
 from app.schemas.api import ProjectCreate, ProjectRead, ProjectUpdate
@@ -11,10 +11,12 @@ router = APIRouter(prefix="/projects", tags=["projects"])
 
 
 @router.post("", response_model=ProjectRead, status_code=201)
-def create_project(data: ProjectCreate, db: Db, user: CurrentUser) -> Project:
+def create_project(data: ProjectCreate, db: Db, user: CurrentUser, settings: Config) -> Project:
     if user.role == Role.viewer:
         raise AppError("forbidden", "Viewer accounts are read-only", 403)
-    base_url = validate_target_url(str(data.base_url), resolve_dns=False)
+    base_url = validate_target_url(
+        str(data.base_url), allow_private=settings.allow_private_targets, resolve_dns=False
+    )
     project = Project(
         name=data.name, description=data.description, base_url=base_url, owner_id=user.id
     )
@@ -62,10 +64,16 @@ def get_project(project_id: int, db: Db, user: CurrentUser) -> Project:
 
 
 @router.patch("/{project_id}", response_model=ProjectRead)
-def update_project(data: ProjectUpdate, project: EditableProject, db: Db) -> Project:
+def update_project(
+    data: ProjectUpdate, project: EditableProject, db: Db, settings: Config
+) -> Project:
     changes = data.model_dump(exclude_unset=True)
     if changes.get("base_url") is not None:
-        changes["base_url"] = validate_target_url(str(changes["base_url"]), resolve_dns=False)
+        changes["base_url"] = validate_target_url(
+            str(changes["base_url"]),
+            allow_private=settings.allow_private_targets,
+            resolve_dns=False,
+        )
     for key, value in changes.items():
         setattr(project, key, value)
     db.commit()

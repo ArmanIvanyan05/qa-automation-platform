@@ -5,7 +5,6 @@ from datetime import UTC, datetime
 from html import escape
 from typing import Any, cast
 
-import httpx
 from fastapi import APIRouter, BackgroundTasks, Response
 from sqlalchemy import select
 
@@ -14,6 +13,7 @@ from app.core.exceptions import AppError
 from app.db.session import SessionLocal
 from app.models.entities import ApiOperation, GeneratedTest, Project, RunStatus, TestResult, TestRun
 from app.schemas.api import RunCreate, RunRead
+from app.services.execution import run_generated_test
 from app.services.generation import generate_test_source, generation_status
 from app.services.reports import calculate_stats
 from app.utils.urls import validate_target_url
@@ -41,6 +41,8 @@ def generate(project: EditableProject, db: Db, settings: Config) -> dict[str, ob
                 operation_id=operation.operation_id,
                 method=operation.method,
                 path=operation.path,
+                success_codes=operation.success_status_codes,
+                required_fields=operation.required_response_fields,
                 response_time_ms=settings.response_time_limit_ms,
             ),
             generation_status=generation_status(operation.method, operation.path),
@@ -82,7 +84,7 @@ def download_zip(project: EditableProject, db: Db) -> Response:
     )
 
 
-def execute_run(run_id: int, allow_private: bool) -> None:
+def execute_run(run_id: int, timeout_seconds: int) -> None:
     with SessionLocal() as db:
         run = db.get(TestRun, run_id)
         if run is None or run.status != RunStatus.pending:
@@ -101,36 +103,18 @@ def execute_run(run_id: int, allow_private: bool) -> None:
             if operation is None:
                 continue
             url = run.target_base_url.rstrip("/") + operation.path
-            tick = datetime.now(UTC)
-            try:
-                with httpx.Client(timeout=10, follow_redirects=False, trust_env=False) as client:
-                    response = client.request(operation.method, url)
-                duration = (datetime.now(UTC) - tick).total_seconds() * 1000
-                ok = 200 <= response.status_code < 300
-                result = TestResult(
-                    run_id=run.id,
-                    generated_test_id=test.id,
-                    status="passed" if ok else "failed",
-                    request_method=operation.method,
-                    request_url=url,
-                    response_status=response.status_code,
-                    duration_ms=duration,
-                    error_message=None if ok else "Unexpected response status",
-                    response_excerpt=response.text[:1000],
-                )
-            except httpx.HTTPError as exc:
-                duration = (datetime.now(UTC) - tick).total_seconds() * 1000
-                result = TestResult(
-                    run_id=run.id,
-                    generated_test_id=test.id,
-                    status="failed",
-                    request_method=operation.method,
-                    request_url=url,
-                    response_status=None,
-                    duration_ms=duration,
-                    error_message=str(exc)[:1000],
-                    response_excerpt=None,
-                )
+            outcome = run_generated_test(test.source_code, run.target_base_url, timeout_seconds)
+            result = TestResult(
+                run_id=run.id,
+                generated_test_id=test.id,
+                status=outcome.status,
+                request_method=operation.method,
+                request_url=url,
+                response_status=None,
+                duration_ms=outcome.duration_ms,
+                error_message=outcome.error,
+                response_excerpt=None,
+            )
             db.add(result)
         db.flush()
         stats = calculate_stats(run.results)
@@ -166,7 +150,7 @@ def create_run(
     db.add(run)
     db.commit()
     db.refresh(run)
-    tasks.add_task(execute_run, run.id, settings.allow_private_targets)
+    tasks.add_task(execute_run, run.id, settings.execution_timeout_seconds)
     return run
 
 

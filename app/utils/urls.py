@@ -40,4 +40,4 @@ def validate_target_url(url: str, *, allow_private: bool = False, resolve_dns: b
     normalized = f"{parsed.scheme}://{parsed.hostname}"
     if parsed.port:
         normalized += f":{parsed.port}"
-    return normalized.rstrip("/")
+    return normalized + parsed.path.rstrip("/")
