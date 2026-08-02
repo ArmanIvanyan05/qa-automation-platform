@@ -2,18 +2,23 @@
 
 ## Current status
 
-- Phase 1 in progress.
+- Phase 1 completed; phases 2–8 have an initial implementation and remain under test.
 
 ## Completed work
 
 - Audited the initial directory and local toolchain.
 - Confirmed the only source file was the default PyCharm sample and not unrelated user work.
+- Initialized Git and created `feature/api-quality-control-platform`.
+- Added packaging, dependency constraints, configuration, layered application structure, domain models,
+  authentication, project/OpenAPI APIs, generation, safe-target checks, runs, and reports.
+- Configured the supplied GitHub repository as `origin` and verified it is reachable through Git.
 
 ## Important decisions
 
 - Use installed Python 3.12.10 because Python 3.13 is preferred but not installed.
 - Keep the existing project-local `.venv` but exclude it from version control.
 - GitHub publication cannot be automated unless GitHub CLI becomes available or a remote is supplied.
+- The supplied existing GitHub repository is used; GitHub CLI remains unavailable, so Git provides remote access.
 
 ## Commands executed and results
 
@@ -25,8 +30,16 @@
 - `docker --version`: Docker 29.6.1.
 - `docker compose version`: Docker Compose v5.3.0.
 - `gh --version` / `gh auth status`: GitHub CLI is not installed.
+- `git init` / `git switch -c feature/api-quality-control-platform`: succeeded.
+- `git ls-remote --heads origin`: succeeded without an authentication prompt (the remote currently returned no branch refs).
+- First `python -m pip install -e ".[dev,postgres]"`: failed because `README.md` did not yet exist.
+- Repeated dependency installation after adding the README: succeeded.
+- `ruff format .`: formatted the initial application.
+- `ruff check .`: passed after addressing findings and documented false-positive token literals.
+- `mypy app`: passed with no issues in 22 source files.
+- `python -c "from app.main import app; print(app.title)"`: succeeded.
 
 ## Unresolved issues
 
-- GitHub remote creation/push is unavailable because `gh` is not installed; local work can continue.
+- GitHub CLI is unavailable, but the provided remote can be accessed through Git.
 - Docker daemon availability has not yet been verified.
