@@ -1,0 +1,17 @@
+.env
+.venv/
+.idea/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite*
+reports/
+dist/
+build/
+*.egg-info/
+.execution/
