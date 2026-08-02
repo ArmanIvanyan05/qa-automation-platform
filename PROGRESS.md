@@ -2,7 +2,7 @@
 
 ## Current status
 
-- Phases 1–11 completed. Phase 12 final verification is in progress.
+- All 12 phases completed and verified.
 
 ## Completed work
 
@@ -64,8 +64,18 @@
   generated-test execution against `https://example.com`, JSON report, and HTML report: succeeded;
   the run completed with one passed result.
 - `docker compose down`: stopped and removed the verification containers/network while preserving the volume.
+- Final `ruff format --check .`: passed for 48 files.
+- Final `ruff check .`: passed with no findings.
+- Final `mypy app`: passed with no issues in 25 source files.
+- Final coverage run: 26 tests passed, 90.52% total coverage (85% required); one upstream
+  Starlette TestClient deprecation warning remains non-actionable with the selected compatible stack.
+- Fresh `final-migration-check.db` upgrade/current/check: reached `20260802_0001 (head)` and
+  reported no model drift.
+- Final `docker compose config --quiet`: passed.
+- Inspected verification image: runtime user `aqc`, platform `linux/amd64`.
+- Production settings test: the built-in development signing key is rejected in production.
 
 ## Unresolved issues
 
 - GitHub CLI is unavailable, but the provided remote can be accessed through Git.
-- No unresolved implementation issues at the end of phase 10.
+- GitHub CLI is not installed, but authenticated Git push and remote branch verification work.
